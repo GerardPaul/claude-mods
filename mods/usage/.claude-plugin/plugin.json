@@ -1,0 +1,7 @@
+{
+  "name": "usage",
+  "version": "0.1.0",
+  "description": "Band above the prompt with 5-hour and weekly plan usage, reset countdowns and a hide/show toggle",
+  "author": { "name": "GerardPaul" },
+  "types": "./types/index.d.ts"
+}

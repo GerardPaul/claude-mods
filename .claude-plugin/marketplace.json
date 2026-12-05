@@ -1,0 +1,11 @@
+{
+  "name": "claude-mods",
+  "owner": { "name": "GerardPaul" },
+  "plugins": [
+    {
+      "name": "usage",
+      "source": "./mods/usage",
+      "description": "Band above the prompt with 5-hour and weekly plan usage, reset countdowns and a hide/show toggle"
+    }
+  ]
+}
