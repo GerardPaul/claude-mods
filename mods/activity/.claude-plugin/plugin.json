@@ -1,0 +1,7 @@
+{
+  "name": "activity",
+  "version": "0.1.0",
+  "description": "Party pane: quest steps and a pixel-art card per agent with a speech bubble of what it does now, plus a status line",
+  "author": { "name": "GerardPaul" },
+  "types": "./types/index.d.ts"
+}

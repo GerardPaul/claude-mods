@@ -5,6 +5,7 @@ Mods for Claude Code. Each mod lives in its own folder under `mods/` and install
 | Mod | What it does |
 | --- | --- |
 | [usage](mods/usage) | Band above the prompt with 5-hour and weekly plan usage, bars and reset countdowns. Hide or show it with its button or `/usage-toggle`. |
+| [activity](mods/activity) | Fantasy quest board pane: plan usage gauges, the quest (your prompt) with its steps, then a pixel-art character card for Claude and each subagent, with a speech bubble saying what it does now, a fold-out action log, a past quests list, and a status line naming what runs. Reopen it with `/activity`. |
 
 ## Install
 

@@ -6,6 +6,11 @@
       "name": "usage",
       "source": "./mods/usage",
       "description": "Band above the prompt with 5-hour and weekly plan usage, reset countdowns and a hide/show toggle"
+    },
+    {
+      "name": "activity",
+      "source": "./mods/activity",
+      "description": "Party pane: quest steps and a pixel-art card per agent with a speech bubble of what it does now, plus a status line"
     }
   ]
 }
