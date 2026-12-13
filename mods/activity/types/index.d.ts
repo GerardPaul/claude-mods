@@ -45,7 +45,6 @@ declare module 'claude-code' {
       limits: Shaped<Limit[]>
       context: Shaped<ContextFill>
       open: string[]
-      scrollTop: number
     }
   }
 }

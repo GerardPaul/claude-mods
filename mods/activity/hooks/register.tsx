@@ -33,9 +33,6 @@ const history = atom({ plugin: 'activity', key: 'history' } as const, [], { shap
 const limits = atom({ plugin: 'activity', key: 'limits' } as const, [], { shape: 'limits-1' })
 const context = atom({ plugin: 'activity', key: 'context' } as const, { window: 0 }, { shape: 'context-1' })
 const open = atom({ plugin: 'activity', key: 'open' } as const, [])
-// The first board block shown. The mod scrolls the pane itself, a block at a time, and keeps the
-// app's own window at the top: the app's row-based offset fought the redraws and jittered.
-const scrollTop = atom({ plugin: 'activity', key: 'scrollTop' } as const, 0)
 
 const WINDOWS = [
   { kind: 'five_hour', label: '5-hour limit' },
@@ -46,8 +43,6 @@ const CALL_ICON = { running: 'run', ok: 'ok', error: 'fail', denied: 'deny' } as
 const STEP_ICON = { completed: 'ok', in_progress: 'next', pending: 'todo' } as const
 
 let nextId = 0
-// How many blocks the last drawing had, so a scroll can stop at the last one.
-let blockCount = 1
 // A prompt the person typed; the next main turn starts a quest with it. Other turns (a subagent's
 // report, a notification) continue the current quest.
 let nextQuest: string | undefined
@@ -341,20 +336,11 @@ export const register: Register = on => {
   })
 
 
-  // Answered without next: the app's window stays put and the drawing moves instead.
-  on('ui.scroll', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const by = Number.isFinite(e.by) ? e.by : 0
-    const steps = Math.sign(by) * Math.max(1, Math.round(Math.abs(by) / 3))
-    if (by !== 0) await update($, scrollTop, top => Math.min(Math.max(0, top + steps), blockCount - 1))
-
-    return {}
-  })
-
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const els = $.ui.resolve(e)
     const { Box, Text, Button } = els
     const isTerminal = e.surface === 'terminal'
-    const [list, q, members, past, usage, ctx, opened, top, nowMs] = await Promise.all([
+    const [list, q, members, past, usage, ctx, opened, nowMs] = await Promise.all([
       read($, calls),
       read($, quest),
       read($, party),
@@ -362,14 +348,18 @@ export const register: Register = on => {
       read($, limits),
       read($, context),
       read($, open),
-      read($, scrollTop),
       $.clock.now(),
     ])
     // Whole minutes only, so the tree stays the same between scroll steps.
     const now = Math.floor(nowMs / 60_000) * 60_000
     const cast = actors(list, q, members)
-    const toggle = (id: string) => () =>
-      update($, open, ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]))
+    // A press redraws the pane; bring the pressed chip back into view so the pane keeps its place.
+    // Cosmetic only: where no surface scrolls (a test, a closed pane) the press still counts.
+    const keep = (key: string) => $.ui.scroll({ to: { key }, in: PANE, block: 'nearest' }).catch(() => undefined)
+    const toggle = (id: string, key = id) => async () => {
+      await update($, open, ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]))
+      await keep(key)
+    }
 
     // Parchment needs fixed ink; the terminal keeps its own background, so its theme colours.
     const C = isTerminal
@@ -479,7 +469,7 @@ export const register: Register = on => {
       </Box>
     )
     const usageHidden = opened.includes(USAGE_HIDDEN)
-    const usageChip = chip('usage', usageHidden ? 'Show' : 'Hide', toggle(USAGE_HIDDEN))
+    const usageChip = chip('usage', usageHidden ? 'Show' : 'Hide', toggle(USAGE_HIDDEN, 'usage'))
     const usageNote = usageHidden
       ? heading('usage-title', 'potion', 'PLAN USAGE', C.gold, usageChip)
       : note(
@@ -589,7 +579,7 @@ export const register: Register = on => {
         </Box>,
         isOpen && logLedger(a),
         <Box flexDirection="row" justifyContent="flex-end">
-          {chip(`log-${a.id}`, isOpen ? 'Hide log' : 'Show log', toggle(a.id))}
+          {chip(`log-${a.id}`, isOpen ? 'Hide log' : 'Show log', toggle(a.id, `log-${a.id}`))}
         </Box>,
       )
     }
@@ -613,7 +603,7 @@ export const register: Register = on => {
                   <Text color={POSE_TINT[pose]}>{GLYPHS[role]}</Text>
                 )
               return (
-                <Box key={`past-${i}-${j}`} paddingLeft={2}>
+                <Box key={`past-${i}-${j}`} flexDirection="column" minWidth={0} paddingLeft={2}>
                   {entry(`past-${i}-${j}-row`, lead, m.name, m.report ?? '', `${m.actions} actions`)}
                 </Box>
               )
@@ -644,18 +634,9 @@ export const register: Register = on => {
         : []),
     ]
 
-    blockCount = board.length
-    const start = Math.min(top, board.length - 1)
-    const shown = board.slice(start)
-
     return (
       <Box flexDirection="column" gap={1} padding={1} backgroundColor={isTerminal ? undefined : BOARD.wood}>
-        {start > 0 && (
-          <Box key="above" flexDirection="row" justifyContent="center">
-            <Text color={C.gold} bold>{`▲ ${start} more above`}</Text>
-          </Box>
-        )}
-        {shown}
+        {board}
       </Box>
     )
   })

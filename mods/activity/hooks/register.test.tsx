@@ -172,27 +172,3 @@ test('a working member card shows no running time, so the tree is the same betwe
     await ui.unmount()
   }
 })
-
-test('the board scrolls a block at a time and keeps its place when a log opens', async ($, on) => {
-  on('clock.now', () => ({ value: 0 }))
-  on('ui.status', () => ({ value: undefined }))
-  on('agent.spawn', () => ({ model: 'haiku', agentId: 'a1' }))
-  on('tool.call', () => ({ result: {} }))
-  await $.agent.spawn({ prompt: 'look', description: 'Map the repo', subagentType: 'Explore' } as AgentSpawnInput)
-
-  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /more above/ })).toBeFalsy()
-
-  const wheel = (by: number) =>
-    $.ui.scroll({ component: 'Pane', requestId: 'activity', offset: 0, by, bodyRows: 20, contentRows: 80, origin: { kind: 'person' } })
-  await wheel(3)
-  await wheel(3)
-  const above = (await ui.find({ type: 'Text', text: /more above/ }))?.text
-  expect(above).toBe('▲ 2 more above')
-
-  await ui.press({ key: 'log-a1' })
-  expect((await ui.find({ type: 'Text', text: /more above/ }))?.text).toBe(above)
-  await wheel(-100)
-  expect(await ui.find({ type: 'Text', text: /more above/ })).toBeFalsy()
-  await ui.unmount()
-})
